@@ -2,27 +2,38 @@
 
 **Part of the [LemonBrand Build Challenges](https://lemonbrand.io) — tools you build, tools you own.**
 
-A local outbound email tool for podcast guest outreach. Manages contacts, templates, and AI-powered email generation — all running on your machine. No SaaS. No subscriptions.
+A proof-of-concept outbound email tool for podcast guest outreach, built in 21 minutes and 3 seconds with Claude Code. Manages contacts, templates, and AI-powered email generation — all running locally.
 
 ![Outbound Engine Screenshot](./screenshot.png)
 
-## The Problem
+## What This Is (And What It Isn't)
 
-You want to book guests for your podcast. You open Gmail and stare at a blank compose window. You write something that sounds like every other cold email. You get ignored.
+This is a **proof of concept** — not a polished product. It was built in a single timed session to demonstrate what's possible when you pair Claude Code with a clear idea and a tight deadline.
 
-The real problem isn't your writing — it's that your email *looks* like AI wrote it. High-profile guests get dozens of polished, 3-paragraph ChatGPT emails starting with "I hope this email finds you well" every week. They ignore all of them.
+**What works well:**
+- The matrix aesthetic is genuinely fun
+- The three-touchpoint email strategy is solid
+- Template variable merging works
+- Contact and template CRUD is functional
 
-This tool fixes that. It uses an **"Anti-AI" aesthetic** — raw, lowercase, no polish — to generate emails that look like a human typed them on their phone because they were genuinely excited about the guest's work.
+**What's rough:**
+- AI generation shells out to the Claude Code CLI instead of using an API key (should call Haiku or Sonnet via the Anthropic API directly)
+- No real history UI — the backend stores drafts but there's no tab to browse them
+- Not particularly useful for actual outreach tracking — you can't mark contacts as "emailed" or "replied" or track where someone is in the sequence
+- Data lives in flat JSON files with no validation
+- No search, no filtering, no sorting
+- Single-user only, no auth
+
+The point isn't that this is ready to use. The point is that it went from zero to a working prototype in 21 minutes. Fork it, gut it, rebuild the parts that matter to you.
 
 ## What It Does
 
 - **Contact Management** — Store guest details, notes, custom fields for personalization
 - **Template System** — Three-touchpoint email sequence (The Fan, The Value Add, The Hail Mary)
-- **AI Generation** — Uses Claude Code CLI to personalize emails following the anti-AI strategy
-- **Template Preview** — Merge variables into templates before generating
-- **Draft History** — Track every email generated or drafted with timestamps
-- **Optional SMTP** — Send emails directly, or just copy/paste from the UI
-- **Matrix UI** — Because outreach should feel like hacking, not filing taxes
+- **AI Generation** — Uses Claude Code CLI to personalize emails following the anti-AI strategy (works, but should use an API key instead)
+- **Template Preview** — Merge `{{variables}}` into templates before generating
+- **Optional SMTP** — Send emails directly if you configure credentials
+- **Matrix UI** — Scanlines, digital rain, monospace everything
 
 ## Quick Start
 
@@ -42,24 +53,19 @@ Open [http://localhost:3000](http://localhost:3000). That's it.
 
 ### Optional: AI-Powered Generation
 
-If you have [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed, the "Generate" button will use Claude to personalize your templates. Without it, the tool falls back to simple template merging — still useful, just not AI-personalized.
+If you have [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed, the "Generate" button will use Claude to personalize your templates. Without it, the tool falls back to simple template merging.
+
+> **If you're forking this:** You'd probably want to swap the CLI call for a direct Anthropic API call using `claude-3-haiku` or `claude-3-5-sonnet`. The current approach works but it's clunky — it spawns a subprocess for every generation.
 
 ### Optional: SMTP Sending
 
-Copy `.env.example` to `.env` and fill in your SMTP credentials to send emails directly from the tool. Leave them empty to use draft-only mode.
+Copy `.env.example` to `.env` and fill in your SMTP credentials to send emails directly. Leave them empty for draft-only mode.
 
 ## How It Works
 
-**Four tabs. No complexity.**
+**Three tabs.**
 
-### 1. Contacts
-Add the people you want to reach out to. Each contact has:
-- Name, email, company, role
-- Tags for filtering
-- Notes (your research about them)
-- Custom fields — these map directly to `{{template_variables}}`
-
-### 2. Templates
+### 1. Templates
 Pre-built three-touchpoint outreach sequence based on the anti-AI strategy:
 
 | Touchpoint | Name | When | Goal |
@@ -70,13 +76,17 @@ Pre-built three-touchpoint outreach sequence based on the anti-AI strategy:
 
 Templates use `{{variable}}` syntax that maps to contact fields and custom fields.
 
-### 3. Compose
-Pick a contact + template, preview the merge, then either:
-- **Generate** — Claude CLI personalizes it using the outreach strategy
-- **Save Draft** — Manual edit and save to history
+### 2. Contacts
+Add the people you want to reach out to. Each contact has:
+- Name, email, company, role
+- Tags for filtering
+- Notes (your research about them)
+- Custom fields — these map directly to template variables
 
-### 4. History
-Every generated or drafted email is saved with timestamps and status tracking. Review, copy, or delete past emails.
+### 3. Compose
+Pick a contact + template, preview the merge, then generate with Claude or save a manual draft.
+
+> **Missing:** A history/drafts tab. The backend saves every generated email to `history.json` with timestamps and status, but there's no UI to browse it. That's what 21 minutes gets you.
 
 ## Project Structure
 
@@ -89,6 +99,7 @@ outbound-engine/
 │   ├── contacts.json      # Your contact list
 │   ├── templates.json     # Email templates
 │   └── history.json       # Generated/drafted emails
+├── data-sample/            # Sample data (seeds on first run)
 ├── .claude/
 │   └── outbound-strategy.md  # The anti-AI email writing guide
 ├── .env.example           # SMTP config template
@@ -99,43 +110,13 @@ outbound-engine/
 
 - **Node.js + Express** — Lightweight API server
 - **Vanilla HTML/CSS/JS** — No frontend framework, no build step
-- **Claude Code CLI** — AI email personalization (optional)
+- **Claude Code CLI** — AI email personalization (should be swapped for API)
 - **Nodemailer** — SMTP email sending (optional)
-- **JSON files** — Local data storage, no database needed
-
-## Customization
-
-### Add your own templates
-
-Edit `data/templates.json` or use the UI to create new templates. Use `{{variable_name}}` for any field you want merged from contacts:
-
-```json
-{
-  "name": "My Custom Template",
-  "subject": "{{topic}} — thought of you",
-  "body": "hey {{first_name}},\n\njust saw your post about {{topic}}...\n\n-{{your_name}}"
-}
-```
-
-### Change the outreach strategy
-
-Edit `.claude/outbound-strategy.md` — this is the prompt context Claude uses when generating emails. Change the tone, rules, or sequence to match your style.
-
-### Add custom fields to contacts
-
-Custom fields on contacts map directly to template variables. If your template uses `{{podcast_name}}`, add a `podcast_name` custom field to your contact.
-
-### Change the port
-
-Set `PORT` in `.env`:
-
-```
-PORT=8080
-```
+- **JSON files** — Local data storage, no database
 
 ## The Anti-AI Strategy
 
-The built-in strategy guide (`.claude/outbound-strategy.md`) follows three principles:
+The built-in strategy guide (`.claude/outbound-strategy.md`) is honestly the most valuable part of this repo. It follows three principles:
 
 1. **Raw** — Lowercase, no HTML, stream of consciousness. Kill the polish.
 2. **Real** — Reference specific details that prove you consumed their content.
@@ -143,11 +124,21 @@ The built-in strategy guide (`.claude/outbound-strategy.md`) follows three princ
 
 The goal: your email should fail the "Did AI write this?" test. If ChatGPT isn't sure, rewrite it messier.
 
+## If You're Forking This
+
+Here's what would make this actually useful:
+
+1. **Swap CLI for API** — Use the Anthropic SDK with an API key instead of shelling out to `claude`. Call Haiku for speed, Sonnet for quality.
+2. **Add a history tab** — The backend already stores everything in `history.json`. Just needs a UI.
+3. **Track outreach status** — Add a `status` field to contacts: `not_contacted`, `touchpoint_1_sent`, `replied`, `booked`, etc.
+4. **Sequence automation** — Auto-suggest the next touchpoint based on days since last email.
+5. **Better data storage** — SQLite or even just validated JSON schemas.
+
 ## Why This Exists
 
-This is one of 28 build challenges from [LemonBrand](https://lemonbrand.io). The idea: entrepreneurs and builders shouldn't need to pay monthly subscriptions for simple tools.
+This is one of 28 build challenges from [LemonBrand](https://lemonbrand.io). Each challenge is a timed build session — the goal is to show what's possible, not to ship a perfect product.
 
-Build it once. Own it forever.
+21 minutes. Zero to working prototype. That's the point.
 
 ## Related Build Challenges
 
@@ -164,4 +155,4 @@ MIT — do whatever you want with it.
 
 ---
 
-**Built with [Claude Code](https://claude.ai/code)** as part of a 30-minute build challenge.
+**Built with [Claude Code](https://claude.ai/code)** in 21 minutes and 3 seconds as part of a LemonBrand build challenge.
