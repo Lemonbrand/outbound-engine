@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUTBOUND ENGINE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Fira+Code:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* === MATRIX RESET === */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* === DIGITAL RAIN CANVAS === */
+  #matrix-rain {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* === SCANLINE OVERLAY === */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.03) 2px,
+      rgba(0, 0, 0, 0.03) 4px
+    );
+  }
+
+  /* === BASE === */
+  body {
+    font-family: 'Fira Code', monospace;
+    background: #050a05;
+    color: #a0c4a0;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* === HEADER === */
+  header {
+    background: rgba(8, 18, 8, 0.95);
+    color: #d0e8d0;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border-bottom: 1px solid #0f2b0f;
+    box-shadow: 0 2px 30px rgba(0, 255, 65, 0.04);
+    position: relative;
+    z-index: 10;
+  }
+  header h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #00ff41;
+    text-shadow: 0 0 20px rgba(0, 255, 65, 0.4), 0 0 60px rgba(0, 255, 65, 0.1);
+  }
+  nav { display: flex; gap: 2px; }
+  nav button {
+    background: transparent;
+    color: #3a6b3a;
+    border: none;
+    padding: 8px 18px;
+    cursor: pointer;
+    border-radius: 0;
+    font-size: 12px;
+    font-family: 'Fira Code', monospace;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transition: all 0.2s ease;
+  }
+  nav button:hover {
+    color: #88cc88;
+    background: rgba(0, 255, 65, 0.05);
+    text-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+  }
+  nav button.active {
+    background: rgba(0, 255, 65, 0.08);
+    color: #00ff41;
+    box-shadow: inset 0 -2px 0 #00ff41;
+    text-shadow: 0 0 10px rgba(0, 255, 65, 0.4);
+  }
+
+  /* === LAYOUT === */
+  main { max-width: 960px; margin: 28px auto; padding: 0 16px; position: relative; z-index: 10; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  /* === CARDS === */
+  .card {
+    background: rgba(8, 18, 8, 0.92);
+    border: 1px solid #0f2b0f;
+    border-radius: 0;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4), 0 0 1px rgba(0, 255, 65, 0.1);
+    position: relative;
+    backdrop-filter: blur(4px);
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 2px;
+    height: 100%;
+    background: linear-gradient(to bottom, #00ff41 0%, #003b0f 60%, transparent 100%);
+  }
+
+  /* === TYPOGRAPHY === */
+  h2 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: #00ff41;
+    margin-bottom: 16px;
+    text-shadow: 0 0 12px rgba(0, 255, 65, 0.2);
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 5px;
+    color: #6aad6a;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* === FORM INPUTS === */
+  input, textarea, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #0f2b0f;
+    border-radius: 0;
+    font-size: 13px;
+    font-family: 'Fira Code', monospace;
+    font-weight: 400;
+    margin-bottom: 14px;
+    background: rgba(3, 10, 3, 0.8);
+    color: #c8e6c8;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #00ff41;
+    box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.15), 0 0 20px rgba(0, 255, 65, 0.06);
+    color: #e0ffe0;
+  }
+  input::placeholder, textarea::placeholder {
+    color: #1e4a1e;
+  }
+  textarea { min-height: 100px; resize: vertical; }
+  select { cursor: pointer; }
+  select option { background: #081208; color: #a0c4a0; }
+
+  /* === BUTTONS === */
+  button { cursor: pointer; }
+  .btn {
+    display: inline-block;
+    padding: 9px 20px;
+    border: 1px solid transparent;
+    border-radius: 0;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'Fira Code', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transition: all 0.15s ease;
+  }
+  .btn-primary {
+    background: #00ff41;
+    color: #050a05;
+    border-color: #00ff41;
+    box-shadow: 0 0 20px rgba(0, 255, 65, 0.15), inset 0 0 20px rgba(0, 255, 65, 0.1);
+    font-weight: 700;
+  }
+  .btn-primary:hover {
+    background: #33ff66;
+    box-shadow: 0 0 30px rgba(0, 255, 65, 0.3), inset 0 0 20px rgba(0, 255, 65, 0.15);
+  }
+  .btn-danger {
+    background: transparent;
+    color: #cc3333;
+    border-color: #3d1515;
+  }
+  .btn-danger:hover {
+    background: #cc3333;
+    color: #fff;
+    border-color: #cc3333;
+    box-shadow: 0 0 15px rgba(204, 51, 51, 0.2);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: #5a8a5a;
+    border-color: #0f2b0f;
+  }
+  .btn-secondary:hover {
+    background: rgba(0, 255, 65, 0.05);
+    color: #88cc88;
+    border-color: #1a4a1a;
+  }
+  .btn + .btn { margin-left: 8px; }
+
+  /* === TABLE === */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #0a1f0a; }
+  th {
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: 400;
+    color: #2d7a2d;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-bottom-color: #0f2b0f;
+  }
+  td { color: #88aa88; }
+  tr:hover td { color: #c8e6c8; background: rgba(0, 255, 65, 0.02); }
+
+  /* === STATUS BADGES === */
+  .actions { display: flex; gap: 6px; }
+  .actions button { padding: 4px 10px; font-size: 10px; }
+  .status-sent {
+    color: #00ff41;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+  }
+  .status-draft {
+    color: #aacc44;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+  .status-generated {
+    color: #00ff41;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+  }
+  .status-failed {
+    color: #cc3333;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  /* === PREVIEW === */
+  .preview-box {
+    background: rgba(3, 10, 3, 0.8);
+    border: 1px solid #0f2b0f;
+    border-left: 2px solid #00ff41;
+    border-radius: 0;
+    padding: 18px;
+    margin: 14px 0;
+    white-space: pre-wrap;
+    font-size: 13px;
+    color: #88aa88;
+  }
+  .preview-subject { font-weight: 500; margin-bottom: 8px; color: #c8e6c8; }
+
+  /* === MISC === */
+  .hint {
+    font-size: 11px;
+    color: #3a6b3a;
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  .empty {
+    color: #1e4a1e;
+    font-size: 13px;
+    padding: 24px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+  .tag {
+    display: inline-block;
+    background: rgba(0, 255, 65, 0.08);
+    color: #00ff41;
+    border: 1px solid rgba(0, 255, 65, 0.15);
+    border-radius: 0;
+    padding: 2px 8px;
+    font-size: 10px;
+    margin-right: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+  }
+
+  /* === SCROLLBAR === */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #050a05; }
+  ::-webkit-scrollbar-thumb { background: #0f2b0f; border-radius: 0; }
+  ::-webkit-scrollbar-thumb:hover { background: #1a4a1a; }
+
+  /* === SELECTION === */
+  ::selection { background: rgba(0, 255, 65, 0.25); color: #e0ffe0; }
+
+  /* === HR === */
+  hr { border: none; border-top: 1px solid #0f2b0f !important; }
+
+  /* === COPYABLE FIELDS === */
+  .copy-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .copy-row .copy-label {
+    flex-shrink: 0;
+    width: 70px;
+    font-size: 10px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #3a6b3a;
+    padding-top: 10px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .copy-row .copy-value {
+    flex: 1;
+    background: rgba(3, 10, 3, 0.8);
+    border: 1px solid #0f2b0f;
+    border-radius: 0;
+    padding: 10px 12px;
+    color: #c8e6c8;
+    font-size: 13px;
+    font-family: 'Fira Code', monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .copy-row .copy-value:hover {
+    border-color: #00ff41;
+    background: rgba(0, 255, 65, 0.03);
+  }
+  .copy-row .copy-value.copied {
+    border-color: #00ff41;
+    background: rgba(0, 255, 65, 0.06);
+  }
+  .copy-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid #0f2b0f;
+    border-radius: 0;
+    color: #3a6b3a;
+    padding: 9px 12px;
+    font-size: 11px;
+    font-family: 'Fira Code', monospace;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { border-color: #00ff41; color: #00ff41; }
+  .copy-btn.copied { border-color: #00ff41; color: #00ff41; text-shadow: 0 0 6px rgba(0,255,65,0.3); }
+
+  .compose-card {
+    background: rgba(3, 10, 3, 0.8);
+    border: 1px solid #0f2b0f;
+    border-left: 2px solid #00ff41;
+    border-radius: 0;
+    padding: 18px;
+    margin: 14px 0;
+  }
+  .compose-card hr {
+    margin: 14px 0;
+  }
+
+  /* === DRAFT CARDS IN HISTORY === */
+  .draft-entry {
+    background: rgba(3, 10, 3, 0.6);
+    border: 1px solid #0a1f0a;
+    border-radius: 0;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+  }
+  .draft-entry:hover { border-color: #0f2b0f; }
+  .draft-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: #2d7a2d;
+  }
+  .draft-meta .draft-contact { color: #5a8a5a; }
+  .draft-subject {
+    font-size: 13px;
+    color: #c8e6c8;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .draft-preview {
+    font-size: 12px;
+    color: #2d7a2d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .draft-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .draft-actions button { font-size: 10px; padding: 4px 10px; }
+
+  /* === SPINNER === */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #0f2b0f;
+    border-top-color: #00ff41;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  /* === FOCUS === */
+  :focus-visible { outline: 1px solid #00ff41; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-rain"></canvas>
+
+<header>
+  <h1>Outbound Engine</h1>
+  <nav>
+    <button class="active" onclick="switchTab('templates')">Templates</button>
+    <button onclick="switchTab('contacts')">Contacts</button>
+    <button onclick="switchTab('compose')">Compose</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ========== TEMPLATES TAB ========== -->
+  <div id="tab-templates" class="tab active">
+    <div class="card">
+      <h2 id="tpl-form-title">New Template</h2>
+      <input type="hidden" id="tpl-id">
+      <label>Name</label>
+      <input id="tpl-name" placeholder="e.g. Podcast Guest Invite">
+      <label>Subject</label>
+      <input id="tpl-subject" placeholder="e.g. {{name}}, let's chat on my podcast">
+      <div class="hint">Use {{variable}} placeholders — they merge with contact fields at send time.</div>
+      <label>Body</label>
+      <textarea id="tpl-body" placeholder="Hi {{name}},\n\nI'd love to have you on..."></textarea>
+      <button class="btn btn-primary" onclick="saveTemplate()">Save Template</button>
+      <button class="btn btn-secondary" onclick="resetTemplateForm()">Cancel</button>
+    </div>
+    <div class="card">
+      <h2>Templates</h2>
+      <div id="tpl-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== CONTACTS TAB ========== -->
+  <div id="tab-contacts" class="tab">
+    <div class="card">
+      <h2 id="ct-form-title">New Contact</h2>
+      <input type="hidden" id="ct-id">
+      <div class="row">
+        <div><label>Name</label><input id="ct-name" placeholder="Jane Doe"></div>
+        <div><label>Email</label><input id="ct-email" placeholder="jane@example.com"></div>
+      </div>
+      <div class="row">
+        <div><label>Company</label><input id="ct-company" placeholder="Acme Inc"></div>
+        <div><label>Role</label><input id="ct-role" placeholder="VP Marketing"></div>
+      </div>
+      <label>Tags (comma-separated)</label>
+      <input id="ct-tags" placeholder="podcast, marketing">
+      <label>Notes</label>
+      <textarea id="ct-notes" rows="2" placeholder="Any notes..."></textarea>
+      <label>Custom Fields (JSON)</label>
+      <input id="ct-custom" placeholder='{"first_name":"Jane"}'>
+      <div class="hint">Custom fields are available as {{field_name}} in templates.</div>
+      <button class="btn btn-primary" onclick="saveContact()">Save Contact</button>
+      <button class="btn btn-secondary" onclick="resetContactForm()">Cancel</button>
+    </div>
+    <div class="card">
+      <h2>Contacts</h2>
+      <div id="ct-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== COMPOSE TAB ========== -->
+  <div id="tab-compose" class="tab">
+    <div class="card">
+      <h2>Compose</h2>
+      <div class="row">
+        <div><label>Template</label><select id="send-tpl"><option value="">Select template...</option></select></div>
+        <div><label>Contact</label><select id="send-ct"><option value="">Select contact...</option></select></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:4px;">
+        <button class="btn btn-secondary" onclick="previewEmail()">Preview Merge</button>
+        <button class="btn btn-primary" id="gen-btn" onclick="generateEmail()">Generate with Claude</button>
+      </div>
+      <div class="hint" id="gen-status"></div>
+      <div id="compose-output"></div>
+    </div>
+    <div class="card">
+      <h2>Drafts</h2>
+      <div id="history-list"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// === MATRIX DIGITAL RAIN ===
+(function() {
+  const canvas = document.getElementById('matrix-rain');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF<>/{}[];=+-*&@#'.split('');
+  const fontSize = 14;
+  let columns = Math.floor(canvas.width / fontSize);
+  let drops = Array(columns).fill(1);
+
+  window.addEventListener('resize', () => {
+    columns = Math.floor(canvas.width / fontSize);
+    drops = Array(columns).fill(1);
+  });
+
+  function draw() {
+    ctx.fillStyle = 'rgba(5, 10, 5, 0.06)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = fontSize + 'px "Fira Code", monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      const y = drops[i] * fontSize;
+
+      // Brighter head character
+      if (Math.random() > 0.5) {
+        ctx.fillStyle = 'rgba(180, 255, 180, 0.9)';
+      } else {
+        ctx.fillStyle = 'rgba(0, 255, 65, 0.35)';
+      }
+      ctx.fillText(char, i * fontSize, y);
+
+      // Trail: dimmer previous char
+      if (drops[i] > 1) {
+        ctx.fillStyle = 'rgba(0, 255, 65, 0.08)';
+        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * fontSize, (drops[i] - 1) * fontSize);
+      }
+
+      if (y > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// === APP LOGIC ===
+const API = "";
+
+// --- Tab switching ---
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  document.querySelector(`nav button[onclick="switchTab('${name}')"]`).classList.add("active");
+  if (name === "compose") loadComposeTab();
+  if (name === "templates") loadTemplates();
+  if (name === "contacts") loadContacts();
+}
+
+// --- TEMPLATES ---
+async function loadTemplates() {
+  const res = await fetch(API + "/api/templates");
+  const list = await res.json();
+  const el = document.getElementById("tpl-list");
+  if (!list.length) { el.innerHTML = '<div class="empty">No templates yet.</div>'; return; }
+  el.innerHTML = `<table><thead><tr><th>Name</th><th>Subject</th><th>Actions</th></tr></thead><tbody>` +
+    list.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.subject)}</td><td class="actions">
+      <button class="btn btn-secondary" onclick="editTemplate('${t.id}')">Edit</button>
+      <button class="btn btn-danger" onclick="deleteTemplate('${t.id}')">Delete</button>
+    </td></tr>`).join("") + `</tbody></table>`;
+}
+
+async function saveTemplate() {
+  const id = document.getElementById("tpl-id").value;
+  const data = {
+    name: document.getElementById("tpl-name").value,
+    subject: document.getElementById("tpl-subject").value,
+    body: document.getElementById("tpl-body").value,
+  };
+  if (id) {
+    await fetch(API + "/api/templates/" + id, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(data) });
+  } else {
+    await fetch(API + "/api/templates", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(data) });
+  }
+  resetTemplateForm();
+  loadTemplates();
+}
+
+async function editTemplate(id) {
+  const res = await fetch(API + "/api/templates/" + id);
+  const t = await res.json();
+  document.getElementById("tpl-id").value = t.id;
+  document.getElementById("tpl-name").value = t.name;
+  document.getElementById("tpl-subject").value = t.subject;
+  document.getElementById("tpl-body").value = t.body;
+  document.getElementById("tpl-form-title").textContent = "Edit Template";
+}
+
+async function deleteTemplate(id) {
+  if (!confirm("Delete this template?")) return;
+  await fetch(API + "/api/templates/" + id, { method: "DELETE" });
+  loadTemplates();
+}
+
+function resetTemplateForm() {
+  document.getElementById("tpl-id").value = "";
+  document.getElementById("tpl-name").value = "";
+  document.getElementById("tpl-subject").value = "";
+  document.getElementById("tpl-body").value = "";
+  document.getElementById("tpl-form-title").textContent = "New Template";
+}
+
+// --- CONTACTS ---
+async function loadContacts() {
+  const res = await fetch(API + "/api/contacts");
+  const list = await res.json();
+  const el = document.getElementById("ct-list");
+  if (!list.length) { el.innerHTML = '<div class="empty">No contacts yet.</div>'; return; }
+  el.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Company</th><th>Tags</th><th>Actions</th></tr></thead><tbody>` +
+    list.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.company||"")}</td>
+      <td>${(c.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</td>
+      <td class="actions">
+        <button class="btn btn-secondary" onclick="editContact('${c.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteContact('${c.id}')">Delete</button>
+      </td></tr>`).join("") + `</tbody></table>`;
+}
+
+async function saveContact() {
+  const id = document.getElementById("ct-id").value;
+  let customFields = {};
+  try { customFields = JSON.parse(document.getElementById("ct-custom").value || "{}"); } catch(e) {}
+  const data = {
+    name: document.getElementById("ct-name").value,
+    email: document.getElementById("ct-email").value,
+    company: document.getElementById("ct-company").value,
+    role: document.getElementById("ct-role").value,
+    tags: document.getElementById("ct-tags").value.split(",").map(s=>s.trim()).filter(Boolean),
+    notes: document.getElementById("ct-notes").value,
+    customFields,
+  };
+  if (id) {
+    await fetch(API + "/api/contacts/" + id, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(data) });
+  } else {
+    await fetch(API + "/api/contacts", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(data) });
+  }
+  resetContactForm();
+  loadContacts();
+}
+
+async function editContact(id) {
+  const res = await fetch(API + "/api/contacts/" + id);
+  const c = await res.json();
+  document.getElementById("ct-id").value = c.id;
+  document.getElementById("ct-name").value = c.name;
+  document.getElementById("ct-email").value = c.email;
+  document.getElementById("ct-company").value = c.company || "";
+  document.getElementById("ct-role").value = c.role || "";
+  document.getElementById("ct-tags").value = (c.tags||[]).join(", ");
+  document.getElementById("ct-notes").value = c.notes || "";
+  document.getElementById("ct-custom").value = JSON.stringify(c.customFields || {});
+  document.getElementById("ct-form-title").textContent = "Edit Contact";
+}
+
+async function deleteContact(id) {
+  if (!confirm("Delete this contact?")) return;
+  await fetch(API + "/api/contacts/" + id, { method: "DELETE" });
+  loadContacts();
+}
+
+function resetContactForm() {
+  document.getElementById("ct-id").value = "";
+  document.getElementById("ct-name").value = "";
+  document.getElementById("ct-email").value = "";
+  document.getElementById("ct-company").value = "";
+  document.getElementById("ct-role").value = "";
+  document.getElementById("ct-tags").value = "";
+  document.getElementById("ct-notes").value = "";
+  document.getElementById("ct-custom").value = "";
+  document.getElementById("ct-form-title").textContent = "New Contact";
+}
+
+// --- COMPOSE TAB ---
+async function loadComposeTab() {
+  const [templates, contacts] = await Promise.all([
+    fetch(API + "/api/templates").then(r=>r.json()),
+    fetch(API + "/api/contacts").then(r=>r.json()),
+  ]);
+  const tplSel = document.getElementById("send-tpl");
+  const ctSel = document.getElementById("send-ct");
+  tplSel.innerHTML = '<option value="">Select template...</option>' +
+    templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  ctSel.innerHTML = '<option value="">Select contact...</option>' +
+    contacts.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.email)})</option>`).join("");
+  document.getElementById("compose-output").innerHTML = "";
+  document.getElementById("gen-status").innerHTML = "";
+  loadDrafts();
+}
+
+// --- Copy to clipboard ---
+async function copyField(text, btnEl) {
+  try {
+    await navigator.clipboard.writeText(text);
+    if (btnEl) {
+      const orig = btnEl.textContent;
+      btnEl.textContent = "Copied";
+      btnEl.classList.add("copied");
+      const valueEl = btnEl.previousElementSibling;
+      if (valueEl) valueEl.classList.add("copied");
+      setTimeout(() => {
+        btnEl.textContent = orig;
+        btnEl.classList.remove("copied");
+        if (valueEl) valueEl.classList.remove("copied");
+      }, 1500);
+    }
+  } catch { /* fallback: select text */ }
+}
+
+// --- Render copyable output ---
+function renderCopyableEmail(data) {
+  return `<div class="compose-card">
+    <div class="copy-row">
+      <span class="copy-label">To</span>
+      <span class="copy-value" onclick="copyField('${esc(data.contactEmail || data.to)}', this.nextElementSibling)">${esc(data.contactEmail || data.to)}</span>
+      <button class="copy-btn" onclick="copyField('${esc(data.contactEmail || data.to)}', this)">Copy</button>
+    </div>
+    <div class="copy-row">
+      <span class="copy-label">Subject</span>
+      <span class="copy-value" onclick="copyField(this.dataset.raw, this.nextElementSibling)" data-raw="${escAttr(data.subject)}">${esc(data.subject)}</span>
+      <button class="copy-btn" onclick="copyField(this.previousElementSibling.dataset.raw, this)">Copy</button>
+    </div>
+    <div class="copy-row" style="align-items:stretch;">
+      <span class="copy-label" style="padding-top:10px;">Body</span>
+      <span class="copy-value" onclick="copyField(this.dataset.raw, this.nextElementSibling)" data-raw="${escAttr(data.body)}" style="min-height:80px;">${esc(data.body)}</span>
+      <button class="copy-btn" onclick="copyField(this.previousElementSibling.dataset.raw, this)" style="align-self:flex-start;">Copy</button>
+    </div>
+    ${data.status ? `<div style="margin-top:8px;font-size:11px;color:#3a6b3a;">Status: <span class="status-${data.status}">${data.status}</span>${data.error ? ` — ${esc(data.error)}` : ""}</div>` : ""}
+  </div>`;
+}
+
+// --- Preview (simple merge, no Claude) ---
+async function previewEmail() {
+  const templateId = document.getElementById("send-tpl").value;
+  const contactId = document.getElementById("send-ct").value;
+  if (!templateId || !contactId) { alert("Select both a template and a contact."); return; }
+  const res = await fetch(API + "/api/preview", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ templateId, contactId }),
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  document.getElementById("compose-output").innerHTML = renderCopyableEmail({
+    contactEmail: data.to,
+    subject: data.subject,
+    body: data.body,
+  });
+}
+
+// --- Generate with Claude Code ---
+async function generateEmail() {
+  const templateId = document.getElementById("send-tpl").value;
+  const contactId = document.getElementById("send-ct").value;
+  if (!templateId || !contactId) { alert("Select both a template and a contact."); return; }
+
+  const btn = document.getElementById("gen-btn");
+  const status = document.getElementById("gen-status");
+  btn.disabled = true;
+  btn.textContent = "Generating...";
+  status.innerHTML = '<span class="spinner"></span> Claude is writing your email...';
+
+  try {
+    const res = await fetch(API + "/api/generate", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ templateId, contactId }),
+    });
+    const data = await res.json();
+    if (data.error && !data.subject) { alert(data.error); return; }
+    document.getElementById("compose-output").innerHTML = renderCopyableEmail(data);
+    status.innerHTML = data.status === "generated"
+      ? "Generated by Claude — click any field to copy"
+      : "Template merge (Claude CLI not available) — click any field to copy";
+    loadDrafts();
+  } catch (err) {
+    status.innerHTML = "Error: " + esc(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Generate with Claude";
+  }
+}
+
+// --- Drafts list ---
+async function loadDrafts() {
+  const res = await fetch(API + "/api/history");
+  const list = await res.json();
+  const el = document.getElementById("history-list");
+  if (!list.length) { el.innerHTML = '<div class="empty">No drafts yet. Generate an email above.</div>'; return; }
+  el.innerHTML = list.slice().reverse().map(h => `
+    <div class="draft-entry">
+      <div class="draft-meta">
+        <span class="draft-contact">${esc(h.contactName)} &lt;${esc(h.contactEmail)}&gt;</span>
+        <span><span class="status-${h.status}">${h.status}</span> · ${new Date(h.createdAt || h.sentAt).toLocaleDateString()}</span>
+      </div>
+      <div class="draft-subject">${esc(h.subject)}</div>
+      <div class="draft-preview">${esc((h.body || "").substring(0, 120))}${(h.body||"").length > 120 ? "..." : ""}</div>
+      <div class="draft-actions">
+        <button class="btn btn-secondary" onclick="expandDraft('${h.id}')">Open</button>
+        <button class="btn btn-danger" onclick="deleteDraft('${h.id}')">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// --- Expand a draft into the compose output ---
+async function expandDraft(id) {
+  const res = await fetch(API + "/api/history");
+  const list = await res.json();
+  const h = list.find(x => x.id === id);
+  if (!h) return;
+  document.getElementById("compose-output").innerHTML = renderCopyableEmail(h);
+  document.getElementById("gen-status").innerHTML = "Viewing saved draft — click any field to copy";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function deleteDraft(id) {
+  if (!confirm("Delete this draft?")) return;
+  await fetch(API + "/api/history/" + id, { method: "DELETE" });
+  loadDrafts();
+}
+
+// --- Util ---
+function esc(s) {
+  if (!s) return "";
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+function escAttr(s) {
+  if (!s) return "";
+  return s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// --- Init ---
+loadTemplates();
+</script>
+</body>
+</html>

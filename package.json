@@ -1,0 +1,36 @@
+{
+  "name": "@lemonbrand/outbound-engine",
+  "version": "1.0.0",
+  "description": "A local outbound email tool for podcast guest outreach — AI-powered, anti-AI aesthetic",
+  "main": "server.js",
+  "author": "LemonBrand <hello@lemonbrand.io>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lemonbrand/outbound-engine.git"
+  },
+  "homepage": "https://github.com/lemonbrand/outbound-engine#readme",
+  "bugs": {
+    "url": "https://github.com/lemonbrand/outbound-engine/issues"
+  },
+  "keywords": [
+    "outbound",
+    "email",
+    "outreach",
+    "podcast",
+    "guest-booking",
+    "cold-email",
+    "claude",
+    "ai",
+    "lemonbrand",
+    "build-challenge"
+  ],
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^6.9.16"
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "c_demo_01",
+    "name": "Chris BGP",
+    "email": "chris@example.com",
+    "company": "Build Great Products",
+    "role": "Host / Creator",
+    "tags": ["podcast", "vibe-coding", "payments", "stripe"],
+    "notes": "YouTube creator. Latest video covers Stripe integration for vibe coded apps. Teaches devs how to ship real products with AI tools.",
+    "customFields": {
+      "first_name": "Chris",
+      "topic": "adding payments to vibe coded apps",
+      "specific_detail": "using Stripe checkout in test mode before going live — most people skip that and wonder why stuff breaks",
+      "podcast_name": "Your Podcast Name",
+      "podcast_topic": "building real tools with AI",
+      "audience": "indie hackers and solo devs",
+      "your_name": "Your Name",
+      "link": "https://example.com/related-content"
+    },
+    "createdAt": "2026-01-28T23:00:00.000Z",
+    "updatedAt": "2026-01-28T23:00:00.000Z"
+  },
+  {
+    "id": "c_demo_02",
+    "name": "Lena Vargas",
+    "email": "lena@example.com",
+    "company": "IndieCraft",
+    "role": "Founder",
+    "tags": ["podcast", "indie-hacker", "saas"],
+    "notes": "Runs a newsletter + community for bootstrapped founders. Recently wrote about why most AI-built SaaS apps fail after launch. Very opinionated.",
+    "customFields": {
+      "first_name": "Lena",
+      "topic": "why most AI-built SaaS apps fail after launch",
+      "specific_detail": "the 'week 2 wall' where founders realize AI can't handle edge cases and they don't know how to debug",
+      "podcast_name": "Your Podcast Name",
+      "podcast_topic": "building real tools with AI",
+      "audience": "indie hackers and solo devs",
+      "your_name": "Your Name",
+      "link": "https://example.com/related-content"
+    },
+    "createdAt": "2026-01-28T23:00:00.000Z",
+    "updatedAt": "2026-01-28T23:00:00.000Z"
+  },
+  {
+    "id": "c_demo_03",
+    "name": "Marcus Chen",
+    "email": "marcus@example.com",
+    "company": "ShippingFast",
+    "role": "CTO",
+    "tags": ["podcast", "devtools", "ai-coding"],
+    "notes": "Built a boilerplate/starter kit for vibe coders. His take: 'the best AI code is the code you delete.' Ships weekly.",
+    "customFields": {
+      "first_name": "Marcus",
+      "topic": "shipping faster with AI starter kits",
+      "specific_detail": "your point that the best AI code is the code you delete — that stuck with me",
+      "podcast_name": "Your Podcast Name",
+      "podcast_topic": "building real tools with AI",
+      "audience": "indie hackers and solo devs",
+      "your_name": "Your Name",
+      "link": "https://example.com/related-content"
+    },
+    "createdAt": "2026-01-28T23:00:00.000Z",
+    "updatedAt": "2026-01-28T23:00:00.000Z"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "t_tp1",
+    "name": "Touchpoint 1: The Fan",
+    "subject": "{{topic}} / quick q",
+    "body": "hey {{name}},\n\njust finished your piece on {{topic}} - the part about {{specific_detail}} actually blew my mind. hadn't thought of it that way.\n\nim building {{podcast_name}} (we cover {{podcast_topic}} for {{audience}}), would love to have you on to riff on that specific point for like 30 mins.\n\nno pressure obviously, but think the audience would get a ton of value.\n\nlemme know if you're open to it?\n\n-{{your_name}}",
+    "createdAt": "2026-01-28T00:00:00.000Z",
+    "updatedAt": "2026-01-28T00:00:00.000Z"
+  },
+  {
+    "id": "t_tp2",
+    "name": "Touchpoint 2: The Value Add",
+    "subject": "re: {{topic}} / quick q",
+    "body": "hey again -\n\nsaw this {{link}} today and immediately thought of that point you made.\n\nstill think it'd be a killer convo if you have time next week. can work around whatever schedule you have.\n\n-{{your_name}}",
+    "createdAt": "2026-01-28T00:00:00.000Z",
+    "updatedAt": "2026-01-28T00:00:00.000Z"
+  },
+  {
+    "id": "t_tp3",
+    "name": "Touchpoint 3: The Hail Mary",
+    "subject": "re: {{topic}} / quick q",
+    "body": "gonna assume you're swamped! ill stop bugging you.\n\nif things clear up simply shout - door is open.\n\nbest,\n-{{your_name}}",
+    "createdAt": "2026-01-28T00:00:00.000Z",
+    "updatedAt": "2026-01-28T00:00:00.000Z"
+  }
+]
